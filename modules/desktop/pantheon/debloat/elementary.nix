@@ -1,4 +1,4 @@
-# elementary.nix
+# debloat/elementary.nix
 
 # Remove unused elementary packages shipped with Pantheon.
 

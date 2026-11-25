@@ -1,4 +1,4 @@
-# modules/games/satisfactory.nix
+# games/satisfactory.nix
 
 { config, lib, ... }:
 let cfg = config.games.satisfactory;

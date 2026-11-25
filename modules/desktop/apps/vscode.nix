@@ -1,4 +1,4 @@
-# vscode.nix
+# apps/vscode.nix
 
 # Default GUI text editor.
 

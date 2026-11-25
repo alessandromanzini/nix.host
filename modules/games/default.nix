@@ -1,3 +1,3 @@
-# modules/games/default.nix
+# games/default.nix
 
 { imports = [ ./satisfactory.nix ]; }

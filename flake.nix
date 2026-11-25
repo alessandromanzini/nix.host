@@ -1,79 +1,86 @@
 # flake.nix
 
 {
+  description = "nix.host: one repo for every machine I run.";
+
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
 
-  outputs = { nixpkgs, ... }:
+  outputs = inputs@{ nixpkgs, ... }:
     let
-      lib   = nixpkgs.lib;
+      # nixpkgs' lib plus this repo's helpers under `lib.host`. Every module
+      # receives this as its `lib` argument.
+      lib = nixpkgs.lib.extend (final: _: { host = import ./lib { lib = final; }; });
       setup = import ./local/setup.nix;
 
-      # Create a sys arch attribute list which will resolve every app config.
-      forAllSystems = lib.genAttrs [ "x86_64-linux" "aarch64-linux" ];
+      # Build one attribute per supported architecture, handing each its `pkgs`.
+      forAllSystems = f: lib.genAttrs [ "x86_64-linux" "aarch64-linux" ]
+        (system: f nixpkgs.legacyPackages.${system});
     in {
-        nixosConfigurations.server = lib.nixosSystem {
-        specialArgs = { inherit setup; };
-        modules = [
-          ./configuration.nix
-          ./local/hardware.nix
-          ./modules
-        ];
+      # The system of whichever machine this clone lives on. What that machine
+      # is (user, profiles, boot loader) comes from `local/setup.nix`.
+      nixosConfigurations.local = lib.nixosSystem {
+        specialArgs = { inherit inputs setup; };
+        modules = [ ./local/hardware.nix ./modules ];
       };
 
-      apps = forAllSystems (system:
-        let pkgs = nixpkgs.legacyPackages.${system};
-        in {
-          # .#rebuild
-          #
-          # Rebuilds the `.#server` flake config, making sure the environment is ad hoc
-          # before the main config executes. This is mainly important on first boot and
-          # after `.#reset`.
-          #
-          rebuild = {
-            type = "app";
-            program = "${pkgs.writeShellScript "rebuild" ''
-              set -euo pipefail
-              export PATH=${lib.makeBinPath [ pkgs.git pkgs.gnugrep ]}:$PATH
+      apps = forAllSystems (pkgs: {
+        # .#rebuild
+        #
+        # Rebuilds `.#local`, making sure the environment is ad hoc before the
+        # main config executes. This is mainly important on first boot and after
+        # `.#reset`.
+        #
+        rebuild = {
+          type = "app";
+          meta.description = "Prepare `local/` and run nixos-rebuild on `.#local`.";
+          program = "${pkgs.writeShellScript "rebuild" ''
+            set -euo pipefail
+            export PATH=${lib.makeBinPath [ pkgs.git pkgs.gnugrep ]}:$PATH
 
-              # 1. Exclude local settings from git tracking.
-              git update-index --skip-worktree local/setup.nix local/hardware.nix
+            # 1. Exclude local settings from git tracking.
+            git update-index --skip-worktree local/setup.nix local/hardware.nix
 
-              # 2. Copy auto-generated `hardware_configuration.nix` to keep the flake pure.
-              if grep -q PLACEHOLDER local/hardware.nix; then
-                nixos-generate-config --show-hardware-config > local/hardware.nix
-              fi
+            # 2. Copy auto-generated `hardware_configuration.nix` to keep the flake pure.
+            if grep -q PLACEHOLDER local/hardware.nix; then
+              nixos-generate-config --show-hardware-config > local/hardware.nix
+            fi
 
-              # 3. Capture potential arguments.
-              action="''${1:-switch}"
-              if [ "$#" -gt 0 ]; then shift; fi
+            # 3. Capture potential arguments.
+            action="''${1:-switch}"
+            if [ "$#" -gt 0 ]; then shift; fi
 
-              # 4. Execute `.#server`.
-              exec sudo nixos-rebuild "$action" --flake .#server "$@"
-            ''}";
-          };
+            # 4. Evaluate and build as you; only activation runs through sudo.
+            #    Nix keys its evaluation cache on the commit, and `skip-worktree`
+            #    hides edits to `local/` from git, so a cached result could be
+            #    an old `setup.nix`. Always evaluate fresh.
+            exec nixos-rebuild "$action" --sudo --flake .#local \
+              --option eval-cache false "$@"
+          ''}";
+        };
 
-          # .#reset
-          #
-          # Resets local settings in order to force a re-fetch. Can be isolated to 
-          # specific files by passing relative paths as arguments.
-          #
-          reset = {
-            type = "app";
-            program = "${pkgs.writeShellScript "reset" ''
-              set -euo pipefail
-              export PATH=${lib.makeBinPath [ pkgs.git ]}:$PATH
+        # .#reset
+        #
+        # Resets local settings in order to force a re-fetch. Can be isolated to
+        # specific files by passing relative paths as arguments.
+        #
+        reset = {
+          type = "app";
+          meta.description = "Restore `local/` files to their committed templates.";
+          program = "${pkgs.writeShellScript "reset" ''
+            set -euo pipefail
+            export PATH=${lib.makeBinPath [ pkgs.git ]}:$PATH
 
-              # 1. Decode arguments.
-              if [ "$#" -eq 0 ]; then
-                set -- local/setup.nix local/hardware.nix
-              fi
+            # 1. Decode arguments.
+            if [ "$#" -eq 0 ]; then
+              set -- local/setup.nix local/hardware.nix
+            fi
 
-              # 2. Re-enable git tracking on `local/`, restore, and disable once again.
-              git update-index --no-skip-worktree "$@"
-              git checkout -- "$@"
-              git update-index --skip-worktree "$@"
-            ''}";
-          };
-        });
+            # 2. Re-enable git tracking on `local/`, restore, and disable once again.
+            git update-index --no-skip-worktree "$@"
+            git checkout -- "$@"
+            git update-index --skip-worktree "$@"
+          ''}";
+        };
+      });
     };
 }

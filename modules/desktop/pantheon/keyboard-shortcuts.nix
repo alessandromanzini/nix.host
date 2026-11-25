@@ -1,4 +1,4 @@
-# keyboard-shortcuts.nix
+# pantheon/keyboard-shortcuts.nix
 
 # Keyboard shortcuts for the Pantheon session, declared as dconf settings.
 #

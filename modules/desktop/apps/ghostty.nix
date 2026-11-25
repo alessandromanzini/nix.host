@@ -1,4 +1,4 @@
-# ghostty.nix
+# apps/ghostty.nix
 
 # Fast, GPU-accelerated terminal emulator.
 

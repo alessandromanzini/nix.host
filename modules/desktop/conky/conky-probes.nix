@@ -1,8 +1,13 @@
 # conky-probes.nix
 
-{ ddnsHost }:
+# conky-probes.nix
+
+# Background services that write the SSH and DDNS rows of the Conky panel to
+# /run/conky-panel. Each probe runs only when the feature it watches is on.
+
 { config, lib, pkgs, ... }:
 let
+  ddnsHost = config.host.ddns.domain;
   stateDir = "/run/conky-panel";
   sshPort  = builtins.head config.services.openssh.ports;
 
@@ -96,13 +101,14 @@ let
   };
 in
 {
-  # ADAPT: put this behind the same condition that enables Conky.
-  users.users.conky-panel = { isSystemUser = true; group = "conky-panel"; };
-  users.groups.conky-panel = { };
+  config = lib.mkIf (config.host.desktop.enable && config.host.desktop.conky.enable) {
+    users.users.conky-panel = { isSystemUser = true; group = "conky-panel"; };
+    users.groups.conky-panel = { };
 
-  systemd = lib.mkMerge [
-    { tmpfiles.rules = [ "d ${stateDir} 0755 conky-panel conky-panel -" ]; }
-    (mkProbe { name = "ssh";  script = sshProbe;  interval = "1min"; groups = [ "systemd-journal" ]; })
-    (mkProbe { name = "ddns"; script = ddnsProbe; interval = "5min"; })
-  ];
+    systemd = lib.mkMerge [
+      { tmpfiles.rules = [ "d ${stateDir} 0755 conky-panel conky-panel -" ]; }
+      (lib.mkIf config.host.ssh.enable (mkProbe { name = "ssh"; script = sshProbe; interval = "1min"; groups = [ "systemd-journal" ]; }))
+      (lib.mkIf (ddnsHost != null) (mkProbe { name = "ddns"; script = ddnsProbe; interval = "5min"; }))
+    ];
+  };
 }

@@ -1,8 +1,8 @@
-# vicinae.nix
+# apps/vicinae.nix
 
 # Spotlight-style application launcher.
 
-{ pkgs, config, ... }:
+{ config, pkgs, ... }:
 { 
   environment.systemPackages = [ pkgs.vicinae ];
 

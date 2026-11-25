@@ -1,4 +1,4 @@
-# firefox.nix
+# apps/firefox.nix
 
 # Default browser and pdf viewer.
 
