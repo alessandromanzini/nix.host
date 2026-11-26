@@ -22,12 +22,11 @@
 
     networking.networkmanager.enable = true;
 
-    environment.systemPackages = with pkgs; [
-      helix
-      git
-      nixd nixfmt statix deadnix # Moves to the flake's devShell in step 12.
-    ];
+    environment.systemPackages = with pkgs; [ helix git ];
     environment.variables.EDITOR = "hx";
+
+    # Per-directory environments: entering ~/nix.host loads its devShell.
+    programs.direnv.enable = true;
 
     # Regional defaults: English UI, European formats.
     # en_IE.UTF-8 (Ireland) gives day/month/year dates, a 24-hour clock, €, 

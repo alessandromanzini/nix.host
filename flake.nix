@@ -22,6 +22,17 @@
         modules = [ ./local/hardware.nix ./local/setup.nix ./modules ./profiles ];
       };
 
+      # `nix fmt`: format every .nix file in the repo.
+      formatter = forAllSystems (pkgs: pkgs.nixfmt-tree);
+
+      # Tools for editing this repo. direnv loads them on `cd` (see `.envrc`),
+      # so Helix finds nixd without a system-wide install.
+      devShells = forAllSystems (pkgs: {
+        default = pkgs.mkShellNoCC {
+          packages = with pkgs; [ nixd nixfmt statix deadnix ];
+        };
+      });
+
       apps = forAllSystems (pkgs: {
         # .#rebuild
         #
