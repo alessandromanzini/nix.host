@@ -1,61 +1,44 @@
 # local/setup.nix
 
-# TODO: add desc
+# What this machine is. The committed copy is a template: each clone edits it in
+# place, and `skip-worktree` keeps those edits out of git. Restore the template
+# with `nix run .#reset -- local/setup.nix`.
+#
+# This file is a NixOS module: set `host.*` options (this repo's own) and any
+# NixOS option. Browse the `host.*` ones with:
+# 1. nix repl
+# 2. :lf .
+# 3. nixosConfigurations.local.options.host
 
 {
-  user = "alessandromanzini";
-  hostName = "gamebox";
-  # ddnsDomain = "play.example.com";   # optional, see the DNS step
+  host = {
+    # user = "your-username";             # Required: evaluation stops until it's set.
 
-  games = [ ];
+    # Profiles only set defaults; anything set below overrides them. Combine freely.
+    # profiles.server.enable = true;       # SSH, containers, never sleeps, Conky panel.
+    # profiles.workstation.enable = true;  # Desktop, sound.
 
-  desktop = true;
+    # desktop = {
+    #   enable = true;                     # Also on a server that keeps a screen.
+    #   autoLogin = true;
+    #   conky.netInterface = "wlp4s0";     # Needed when Conky shows. See `ip -br link`.
+    # };
 
-  bootLoader = {
-    grub = {
-      enable = true;
-      device = "/dev/sda";
-      useOSProber = true;
-    };
+    # ssh.authorizedKeys = [ "ssh-ed25519 AAAA... you@laptop" ];
+    # ddns.domain = "play.example.com";
+    # ddns.enable = true;                  # Keep the record on this machine's IP.
+    # selfhost.satisfactory.enable = true;
   };
 
-  regionalSettings = {
-    timeZone = "Europe/Rome";
-    defaultLocale = "en_US.UTF-8";
-    extraLocaleSettings = {
-      LC_ADDRESS = "it_IT.UTF-8";
-      LC_IDENTIFICATION = "it_IT.UTF-8";
-      LC_MEASUREMENT = "it_IT.UTF-8";
-      LC_MONETARY = "it_IT.UTF-8";
-      LC_NAME = "it_IT.UTF-8";
-      LC_NUMERIC = "it_IT.UTF-8";
-      LC_PAPER = "it_IT.UTF-8";
-      LC_TELEPHONE = "it_IT.UTF-8";
-      LC_TIME = "it_IT.UTF-8";
-    };
-  };
+  # networking.hostName = "gamebox";
 
-  keymap = {
-    layout = "us";
-    variant = "";
-  };
+  # Boot loader. BIOS:
+  # boot.loader.grub = { enable = true; device = "/dev/sda"; useOSProber = true; };
+  # UEFI:
+  # boot.loader.systemd-boot.enable = true;
+  # boot.loader.efi.canTouchEfiVariables = true;
 
-  # This option defines the first version of NixOS you have installed on this particular machine,
-  # and is used to maintain compatibility with application data (e.g. databases) created on older NixOS versions.
-  #
-  # Most users should NEVER change this value after the initial install, for any reason,
-  # even if you've upgraded your system to a new NixOS release.
-  #
-  # This value does NOT affect the Nixpkgs version your packages and OS are pulled from,
-  # so changing it will NOT upgrade your system - see https://nixos.org/manual/nixos/stable/#sec-upgrading for how
-  # to actually do that.
-  #
-  # This value being lower than the current NixOS release does NOT mean your system is
-  # out of date, out of support, or vulnerable.
-  #
-  # Do NOT change this value unless you have manually inspected all the changes it would make to your configuration,
-  # and migrated your data accordingly.
-  #
-  # For more information, see `man configuration.nix` or https://nixos.org/manual/nixos/stable/options#opt-system.stateVersion .
-  system.stateVersion = "26.05"; # Did you read the comment?
+  # The NixOS release this machine was first installed with. Set it once, never
+  # change it afterwards (see `man configuration.nix`).
+  # system.stateVersion = "26.05";
 }

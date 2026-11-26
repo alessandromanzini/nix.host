@@ -1,7 +1,7 @@
 # flake.nix
 
 {
-  description = "nix.host: one repo for every machine I run.";
+  description = "nix.host: one repo for every machine you run.";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
 
@@ -10,7 +10,6 @@
       # nixpkgs' lib plus this repo's helpers under `lib.host`. Every module
       # receives this as its `lib` argument.
       lib = nixpkgs.lib.extend (final: _: { host = import ./lib { lib = final; }; });
-      setup = import ./local/setup.nix;
 
       # Build one attribute per supported architecture, handing each its `pkgs`.
       forAllSystems = f: lib.genAttrs [ "x86_64-linux" "aarch64-linux" ]
@@ -19,8 +18,8 @@
       # The system of whichever machine this clone lives on. What that machine
       # is (user, profiles, boot loader) comes from `local/setup.nix`.
       nixosConfigurations.local = lib.nixosSystem {
-        specialArgs = { inherit inputs setup; };
-        modules = [ ./local/hardware.nix ./modules ];
+        specialArgs = { inherit inputs; };
+        modules = [ ./local/hardware.nix ./local/setup.nix ./modules ./profiles ];
       };
 
       apps = forAllSystems (pkgs: {

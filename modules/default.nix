@@ -7,7 +7,6 @@
   imports = [
     ./desktop
     ./selfhost
-    ./legacy.nix
     ./base.nix
     ./power.nix
     ./containers.nix
