@@ -4,7 +4,7 @@
 # options while the modules are converted one by one. It grows with every step;
 # at the end its contents become the new `local/setup.nix` and this file goes.
 
-{ setup, ... }:
+{ lib, setup, ... }:
 {
   host = {
     user = setup.user;
@@ -19,6 +19,7 @@
       conky.enable = setup.desktop.conky.enabled;
       conky.netInterface = setup.netInterface;
     };
+    selfhost = lib.genAttrs setup.games (_: { enable = true; });
   };
 
   networking.hostName = setup.hostName;

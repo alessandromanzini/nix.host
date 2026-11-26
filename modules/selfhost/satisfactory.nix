@@ -1,11 +1,16 @@
-# games/satisfactory.nix
+# modules/selfhost/satisfactory.nix
 
 { config, lib, ... }:
-let cfg = config.games.satisfactory;
-in {
-  options.games.satisfactory.enable = lib.mkEnableOption "Satisfactory server";
+let
+  cfg = config.host.selfhost.satisfactory;
+in
+{
+  options.host.selfhost.satisfactory.enable = lib.mkEnableOption "the Satisfactory dedicated server";
 
   config = lib.mkIf cfg.enable {
+    # A game server runs as a container, so it brings the runtime along.
+    host.containers.enable = true;
+
     virtualisation.oci-containers.containers.satisfactory = {
       image = "wolveix/satisfactory-server:<version>";
       ports = [ "7777:7777/udp" "7777:7777/tcp" "8888:8888/tcp" ];

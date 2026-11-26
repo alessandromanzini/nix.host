@@ -5,7 +5,7 @@
 { config, lib, ... }:
 {
   options.host.power.alwaysOn =
-    lib.mkEnableOption "never sleep: suspend and hibernate are switched off.";
+    lib.mkEnableOption "never sleep: suspend and hibernate are switched off";
 
   config = lib.mkMerge [
     {
