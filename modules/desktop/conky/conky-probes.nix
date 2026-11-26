@@ -1,7 +1,5 @@
 # conky-probes.nix
 
-# conky-probes.nix
-
 # Background services that write the SSH and DDNS rows of the Conky panel to
 # /run/conky-panel. Each probe runs only when the feature it watches is on.
 

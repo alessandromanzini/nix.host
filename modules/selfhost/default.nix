@@ -1,3 +1,3 @@
-# games/default.nix
+# selfhost/default.nix
 
 { imports = [ ./satisfactory.nix ]; }

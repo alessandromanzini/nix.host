@@ -9,7 +9,7 @@ works on any PC.
 - **`modules/`** holds one module per feature (base, audio, power, containers, SSH, dynamic DNS, desktop, each game).
   Every module is imported on every machine and declares its own `host.*` options; it adds nothing unless those
   options turn it on.
-- **`modules/profiles/`** holds `server` and `workstation`. A profile only switches features on with `mkDefault`, so
+- **`profiles/`** holds `server` and `workstation`. A profile only switches features on with `mkDefault`, so
   a machine can combine both, and can still turn any single feature back off.
 - **`local/`** holds the two files that differ per machine. They are committed once as templates and then marked
   `skip-worktree`, so real content never reaches the git history.
@@ -26,20 +26,21 @@ nix.host/
 ├── flake.nix
 ├── flake.lock
 ├── .envrc                      # direnv: loads the devShell on `cd`
+├── lib/                        # this repo's helpers, as `lib.host.*`
+├── profiles/                   # server.nix, workstation.nix: bundles of feature defaults
 ├── local/                      # machine-local, skip-worktree'd
 │   ├── setup.nix
 │   └── hardware.nix
 └── modules/
     ├── default.nix             # imports everything below
     ├── base.nix                # nix, user, networking, editor, regional defaults
-    ├── profiles/               # server.nix, workstation.nix
     ├── audio.nix               # host.audio
     ├── power.nix               # host.power
     ├── containers.nix          # host.containers
     ├── ssh.nix                 # host.ssh
     ├── ddns.nix                # host.ddns
     ├── desktop/                # host.desktop: apps/, pantheon/, conky/
-    └── games/                  # host.games.<name>
+    └── selfhost/               # host.selfhost.<name>: game servers and anything else it hosts
 ```
 
 ## Profiles
@@ -103,7 +104,7 @@ A NixOS module. Set `host.*` options and any NixOS option this machine needs.
     ssh.authorizedKeys = [ "ssh-ed25519 AAAA... you@laptop" ];
     ddns.domain = "play.example.com";   # optional, see "Dynamic DNS"
     ddns.enable = true;                 # keep the record on this machine's IP
-    games.satisfactory.enable = true;
+    selfhost.satisfactory.enable = true;
   };
 
   networking.hostName = "gamebox";
@@ -115,14 +116,23 @@ A NixOS module. Set `host.*` options and any NixOS option this machine needs.
 
 A typo in an option name fails at evaluation with "option does not exist", before anything is deployed.
 
-## Games
+## Modules and fragments
+
+- **A module is a feature.** It declares `host.*` options and gates its config on its own switch with `lib.mkIf`.
+- **A fragment is part of a feature.** It holds plain config with no options, imports or checks. The feature's parent
+  imports its fragments through `lib.host.importFragments`, which applies them only while one condition holds:
+  `imports = lib.host.importFragments (config: config.host.desktop.enable) [ ./firefox.nix ./vscode.nix ];`
+
+Every file checks at most one thing, however deep the folders go.
+
+## Self-hosted services
 
 Each game is its own module with an `enable` option, so a disabled game deploys nothing (no container, no unit,
 no open ports). Enabling a game also enables the container runtime.
 
-- **Swap games:** set `host.games.<name>.enable` in `local/setup.nix`, then `nix run .#rebuild`. Git stays quiet.
-- **Add a new game:** create `modules/games/<name>.nix` with an `options.host.games.<name>.enable` and its config
-  (container, ports, firewall rules, data directory) under `lib.mkIf`, add it to `modules/games/default.nix`, then
+- **Swap what runs:** set `host.selfhost.<name>.enable` in `local/setup.nix`, then `nix run .#rebuild`. Git stays quiet.
+- **Add something to host:** create `modules/selfhost/<name>.nix` with an `options.host.selfhost.<name>.enable` and its config
+  (container, ports, firewall rules, data directory) under `lib.mkIf`, add it to `modules/selfhost/default.nix`, then
   enable it. Commit the new module.
 - **Ports to forward on the router:** Satisfactory 7777 (TCP + UDP) and 8888 (TCP); Factorio 34197 (UDP).
   Do not forward SSH.
@@ -135,7 +145,7 @@ no open ports). Enabling a game also enables the container runtime.
 
 `host.desktop.enable` turns on the desktop: Pantheon on Wayland (`host.desktop.environment`), trimmed of unused
 apps, with Vicinae as the launcher. Apps every desktop gets live in `modules/desktop/apps/`; Pantheon's own pieces
-gate on the computed `host.desktop.pantheon.active`. The workstation profile turns the desktop on; a server can
+apply only while the computed `host.desktop.pantheon.active` is true. The workstation profile turns the desktop on; a server can
 turn it on too. Edit the exclude lists in
 `modules/desktop/pantheon/debloat/elementary.nix` to add or remove apps. The Conky panel
 (`host.desktop.conky`) shows only on a machine with a desktop.
