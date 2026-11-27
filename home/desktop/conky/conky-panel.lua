@@ -5,7 +5,6 @@ require 'cairo_xlib'
 local RADIUS       = 10
 local FILL         = { 0, 0, 0, 0.75 }   -- r, g, b, alpha
 local BORDER_WIDTH = 1                   -- px
-local BORDER_ALPHA = 0.85
 local PROBE_DIR    = '/run/conky-panel'
 
 local function hex_rgb(hex)
@@ -14,7 +13,29 @@ local function hex_rgb(hex)
          tonumber(hex:sub(5, 6), 16) / 255
 end
 
-local ACCENT = { hex_rgb('@accent@') }
+----------------------------------------------------------------------------
+-- Accent: the desktop's, written by the conky-accent service whenever it
+-- changes. Read at most once per Conky update, like the probes.
+----------------------------------------------------------------------------
+local FALLBACK = '3689e6' -- Blueberry, until the watcher has written the file.
+local ACCENT_FILE = (os.getenv('XDG_RUNTIME_DIR') or '/tmp') .. '/conky-panel/accent'
+local accent = { tick = nil, hex = FALLBACK }
+
+local function accent_hex()
+  local tick = conky_parse('${updates}')
+  if tick ~= accent.tick then
+    accent.tick = tick
+    local f = io.open(ACCENT_FILE, 'r')
+    local hex = f and f:read('*l')
+    if f then f:close() end
+    accent.hex = (hex and hex:match('^%x%x%x%x%x%x$')) or FALLBACK
+  end
+  return accent.hex
+end
+
+function conky_accent()
+  return '${color ' .. accent_hex() .. '}'
+end
 
 -- Semantic colors map to color1/4/5/6 in the config, so the palette lives in one place.
 local NORMAL, GOOD, WARN, CRIT = '${color1}', '${color4}', '${color5}', '${color6}'
@@ -68,13 +89,16 @@ function conky_state_color(name, key)
 end
 
 ----------------------------------------------------------------------------
--- Background: translucent rounded panel with a thin accent outline.
+-- Background: translucent rounded panel with an accent outline. The outline
+-- is a filled ring between two rounded rectangles, not a stroke, and the fill
+-- stays inside it: a 1 px stroke on a curve only half covers its pixels, and
+-- on a transparent window those half pixels fade, so the corners looked thin.
 ----------------------------------------------------------------------------
 local needed = {
   'cairo_xlib_surface_create', 'cairo_create', 'cairo_destroy',
   'cairo_surface_destroy', 'cairo_new_sub_path', 'cairo_arc',
   'cairo_close_path', 'cairo_set_source_rgba', 'cairo_fill',
-  'cairo_set_line_width', 'cairo_stroke',
+  'cairo_set_fill_rule', 'CAIRO_FILL_RULE_EVEN_ODD',
 }
 local ready = true
 for _, name in ipairs(needed) do
@@ -96,20 +120,23 @@ end
 function conky_background()
   if not ready or conky_window == nil then return end
 
-  local w, h = conky_window.width, conky_window.height
+  local w, h, b = conky_window.width, conky_window.height, BORDER_WIDTH
   local cs = cairo_xlib_surface_create(
     conky_window.display, conky_window.drawable, conky_window.visual, w, h)
   local cr = cairo_create(cs)
 
-  rounded_rect(cr, 0, 0, w, h, RADIUS)
+  -- Fill: inside the border only.
+  rounded_rect(cr, b, b, w - 2 * b, h - 2 * b, RADIUS - b)
   cairo_set_source_rgba(cr, FILL[1], FILL[2], FILL[3], FILL[4])
   cairo_fill(cr)
 
-  local inset = BORDER_WIDTH / 2
-  rounded_rect(cr, inset, inset, w - BORDER_WIDTH, h - BORDER_WIDTH, RADIUS - inset)
-  cairo_set_source_rgba(cr, ACCENT[1], ACCENT[2], ACCENT[3], BORDER_ALPHA)
-  cairo_set_line_width(cr, BORDER_WIDTH)
-  cairo_stroke(cr)
+  -- Border: the ring between the outer and the inner shape, opaque.
+  rounded_rect(cr, 0, 0, w, h, RADIUS)
+  rounded_rect(cr, b, b, w - 2 * b, h - 2 * b, RADIUS - b)
+  cairo_set_fill_rule(cr, CAIRO_FILL_RULE_EVEN_ODD)
+  local r, g, bl = hex_rgb(accent_hex())
+  cairo_set_source_rgba(cr, r, g, bl, 1)
+  cairo_fill(cr)
 
   cairo_destroy(cr)
   cairo_surface_destroy(cs)
