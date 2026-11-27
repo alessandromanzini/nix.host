@@ -1,7 +1,10 @@
 # home/desktop/pantheon/dconf.nix
 
-# Pantheon settings this user wants on every machine. To find a key, 
-# run `dconf watch /` and change the setting in Settings.
+# Pantheon settings this user wants on every machine. To find a key, run 
+# `dconf watch /` and change the setting in Settings.
+# Each switch writes dconf settings to the user's dconf database, so a change 
+# made through GUI Settings to one of the HM keys lasts only until the next 
+# switch, and a key deleted from HM goes back to its default.
 
 { lib, ... }:
 let

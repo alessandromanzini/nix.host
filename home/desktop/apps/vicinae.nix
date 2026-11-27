@@ -1,4 +1,4 @@
-# home/desktop/vicinae.nix
+# apps/vicinae.nix
 
 # Spotlight-style launcher, running as a background service.
 

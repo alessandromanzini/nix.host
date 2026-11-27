@@ -1,4 +1,4 @@
-# home/desktop/ghostty.nix
+# apps/ghostty.nix
 
 # The terminal: macOS's dark palette (Apple's system colours, with their
 # increased-contrast variants as the bright row), JetBrains Mono, a block cursor
