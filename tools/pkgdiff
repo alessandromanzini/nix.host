@@ -1,0 +1,4 @@
+# Build the system and list the packages that differ from the running one.
+pkgdiff() {
+  nix run .#rebuild -- build && nix store diff-closures /run/current-system ./result
+}

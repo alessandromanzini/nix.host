@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Always evaluate relative to the flake root, even if run from a subfolder
+repo_root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+host="${1:-local}"
+cache_file="/tmp/nixhost-${host}.drv"
+
+drv=$(nix eval --raw --no-eval-cache \
+  "${repo_root}#nixosConfigurations.${host}.config.system.build.toplevel.drvPath")
+
+if [[ "$drv" == "$(cat "$cache_file" 2>/dev/null)" ]]; then
+  echo "identical system"
+else
+  echo "system changed: $drv"
+fi
+
+echo "$drv" > "$cache_file"
