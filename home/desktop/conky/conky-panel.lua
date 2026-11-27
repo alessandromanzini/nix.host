@@ -2,9 +2,10 @@
 require 'cairo'
 require 'cairo_xlib'
 
-local RADIUS       = 10
+local SCALE        = @scale@             -- the panel's scale, as in the config
+local RADIUS       = 10 * SCALE
 local FILL         = { 0, 0, 0, 0.75 }   -- r, g, b, alpha
-local BORDER_WIDTH = 1                   -- px
+local BORDER_WIDTH = math.max(1, math.floor(SCALE + 0.5)) -- whole px, stays crisp
 local PROBE_DIR    = '/run/conky-panel'
 
 local function hex_rgb(hex)
@@ -14,28 +15,15 @@ local function hex_rgb(hex)
 end
 
 ----------------------------------------------------------------------------
--- Accent: the desktop's, written by the conky-accent service whenever it
--- changes. Read at most once per Conky update, like the probes.
+-- Accent: the desktop's, from the file the conky-accent service writes. Read
+-- once per load: the service makes Conky reload when the accent changes.
 ----------------------------------------------------------------------------
-local FALLBACK = '3689e6' -- Blueberry, until the watcher has written the file.
-local ACCENT_FILE = (os.getenv('XDG_RUNTIME_DIR') or '/tmp') .. '/conky-panel/accent'
-local accent = { tick = nil, hex = FALLBACK }
-
-local function accent_hex()
-  local tick = conky_parse('${updates}')
-  if tick ~= accent.tick then
-    accent.tick = tick
-    local f = io.open(ACCENT_FILE, 'r')
-    local hex = f and f:read('*l')
-    if f then f:close() end
-    accent.hex = (hex and hex:match('^%x%x%x%x%x%x$')) or FALLBACK
-  end
-  return accent.hex
-end
-
-function conky_accent()
-  return '${color ' .. accent_hex() .. '}'
-end
+local ACCENT = (function()
+  local f = io.open((os.getenv('XDG_RUNTIME_DIR') or '/tmp') .. '/conky-panel/accent', 'r')
+  local hex = f and f:read('*l')
+  if f then f:close() end
+  return (hex and hex:match('^%x%x%x%x%x%x$')) or '3689e6' -- Blueberry, Pantheon's default.
+end)()
 
 -- Semantic colors map to color1/4/5/6 in the config, so the palette lives in one place.
 local NORMAL, GOOD, WARN, CRIT = '${color1}', '${color4}', '${color5}', '${color6}'
@@ -120,6 +108,12 @@ end
 function conky_background()
   if not ready or conky_window == nil then return end
 
+  local cs = conky_surface() -- Conky's own drawing surface; Conky frees it.
+  if cs == nil then return end
+
+  -- A surface of our own on the current drawable, made each frame. Conky
+  -- 1.26 deprecates this in favour of conky_surface(), but with 1.26.3 on
+  -- X11 nothing drawn on that one showed up. Revisit in a later release.
   local w, h, b = conky_window.width, conky_window.height, BORDER_WIDTH
   local cs = cairo_xlib_surface_create(
     conky_window.display, conky_window.drawable, conky_window.visual, w, h)
@@ -134,7 +128,7 @@ function conky_background()
   rounded_rect(cr, 0, 0, w, h, RADIUS)
   rounded_rect(cr, b, b, w - 2 * b, h - 2 * b, RADIUS - b)
   cairo_set_fill_rule(cr, CAIRO_FILL_RULE_EVEN_ODD)
-  local r, g, bl = hex_rgb(accent_hex())
+  local r, g, bl = hex_rgb(ACCENT)
   cairo_set_source_rgba(cr, r, g, bl, 1)
   cairo_fill(cr)
 

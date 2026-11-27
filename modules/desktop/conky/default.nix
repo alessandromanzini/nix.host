@@ -31,5 +31,12 @@
         description = "Distance in pixels from the top edge, top panel included.";
       };
     };
+
+    scale = lib.mkOption {
+      type = lib.types.numbers.positive;
+      default = 1.0;
+      example = 1.25;
+      description = "Size of the whole panel: fonts, spacing, graphs and border.";
+    };
   };
 }
