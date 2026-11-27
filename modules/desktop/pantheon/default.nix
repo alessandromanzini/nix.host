@@ -10,7 +10,6 @@ in
 {
   imports = lib.host.importFragments (config: config.host.desktop.pantheon.active) [
     ./debloat/elementary.nix
-    ./keyboard-shortcuts.nix
   ];
 
   options.host.desktop.pantheon.active = lib.mkOption {

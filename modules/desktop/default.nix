@@ -5,7 +5,7 @@
 
 { lib, ... }:
 {
-  imports = [ ./apps ./conky ./pantheon ];
+  imports = [ ./conky ./pantheon ];
 
   # Each import below `desktop/` gates its own files from these options.
   options.host.desktop = {

@@ -7,11 +7,13 @@
   imports = [
     ./desktop
     ./selfhost
-    ./base.nix
-    ./power.nix
-    ./containers.nix
     ./audio.nix
-    ./ssh.nix
+    ./base.nix
+    ./containers.nix
     ./ddns.nix
+    ./home.nix
+    ./power.nix
+    ./remote.nix
+    ./ssh.nix
   ];
 }

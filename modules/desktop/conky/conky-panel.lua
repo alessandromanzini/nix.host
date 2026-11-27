@@ -3,7 +3,7 @@ require 'cairo'
 require 'cairo_xlib'
 
 local RADIUS       = 10
-local FILL         = { 0, 0, 0, 0.45 }   -- r, g, b, alpha
+local FILL         = { 0, 0, 0, 0.75 }   -- r, g, b, alpha
 local BORDER_WIDTH = 1                   -- px
 local BORDER_ALPHA = 0.85
 local PROBE_DIR    = '/run/conky-panel'
