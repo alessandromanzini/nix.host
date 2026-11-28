@@ -1,0 +1,100 @@
+diff --git a/src/server/src/qml/qml/ActionItemDelegate.qml b/src/server/src/qml/qml/ActionItemDelegate.qml
+index f46e365..c4213f8 100644
+--- a/src/server/src/qml/qml/ActionItemDelegate.qml
++++ b/src/server/src/qml/qml/ActionItemDelegate.qml
+@@ -34,7 +34,7 @@ Item {
+         anchors.fill: parent
+         anchors.leftMargin: 6
+         anchors.rightMargin: 6
+-        radius: 10
++        radius: 6
+         backgroundColor: root._nativeWindow ? Qt.rgba(Theme.popoverBackground.r, Theme.popoverBackground.g, Theme.popoverBackground.b, Config.popupOpacity) : "transparent"
+         color: {
+             if (root.selected) {
+diff --git a/src/server/src/qml/qml/AlertDialog.qml b/src/server/src/qml/qml/AlertDialog.qml
+index 1c55374..61a85e6 100644
+--- a/src/server/src/qml/qml/AlertDialog.qml
++++ b/src/server/src/qml/qml/AlertDialog.qml
+@@ -16,9 +16,15 @@ ViciPopover {
+     property bool _confirmed: false
+     property Item _focusedButton: null
+ 
++    // Text colour that stays readable on a button filled with `fill`.
++    function _onFill(fill) {
++        const luma = 0.299 * fill.r + 0.587 * fill.g + 0.114 * fill.b;
++        return luma > 0.55 ? Theme.background : "#ffffff";
++    }
++
+     onAboutToShow: {
+         _confirmed = false;
+-        Qt.callLater(cancelBtn.forceActiveFocus);
++        Qt.callLater(confirmBtn.forceActiveFocus);
+     }
+     onClosed: {
+         if (!_confirmed)
+@@ -64,18 +70,24 @@ ViciPopover {
+             Layout.fillWidth: true
+             spacing: 10
+ 
++            // The focused button is filled with its tone, the other one is
++            // outlined in it: muted for Cancel, the alert's colour (red for
++            // destructive actions) for Confirm.
+             ViciButton {
+                 id: cancelBtn
++                readonly property color tone: Theme.textMuted
++                readonly property bool current: root._focusedButton === cancelBtn
+                 Layout.fillWidth: true
+                 implicitHeight: 30
+-                radius: 4
++                radius: 6
+                 variant: "ghost"
+                 bordered: true
+                 text: launcher.alertModel.cancelText
+-                foreground: launcher.alertModel.cancelColor
+-                focus: true
++                color: current ? tone : hovered ? Config.withAlpha(tone, 0.12) : "transparent"
++                border.color: tone
++                foreground: current ? root._onFill(tone) : tone
+                 activeFocusOnTab: true
+-                showFocus: root._focusedButton === cancelBtn
++                showFocus: false
+                 onActiveFocusChanged: if (activeFocus)
+                     root._focusedButton = cancelBtn
+                 onClicked: root.close()
+@@ -91,15 +103,20 @@ ViciPopover {
+ 
+             ViciButton {
+                 id: confirmBtn
++                readonly property color tone: launcher.alertModel.confirmColor
++                readonly property bool current: root._focusedButton === confirmBtn
+                 Layout.fillWidth: true
+                 implicitHeight: 30
+-                radius: 4
++                radius: 6
+                 variant: "ghost"
+                 bordered: true
+                 text: launcher.alertModel.confirmText
+-                foreground: launcher.alertModel.confirmColor
++                color: current ? tone : hovered ? Config.withAlpha(tone, 0.12) : "transparent"
++                border.color: tone
++                foreground: current ? root._onFill(tone) : tone
++                focus: true
+                 activeFocusOnTab: true
+-                showFocus: root._focusedButton === confirmBtn
++                showFocus: false
+                 onActiveFocusChanged: if (activeFocus)
+                     root._focusedButton = confirmBtn
+                 onClicked: {
+diff --git a/src/server/src/qml/qml/SelectableDelegate.qml b/src/server/src/qml/qml/SelectableDelegate.qml
+index 2d214c8..40a85c0 100644
+--- a/src/server/src/qml/qml/SelectableDelegate.qml
++++ b/src/server/src/qml/qml/SelectableDelegate.qml
+@@ -30,7 +30,7 @@ Item {
+         anchors.fill: parent
+         anchors.leftMargin: 6
+         anchors.rightMargin: 6
+-        radius: 10
++        radius: 6
+         backgroundColor: {
+             var bg = Theme.background;
+             return Qt.rgba(bg.r, bg.g, bg.b, Config.windowOpacity);
