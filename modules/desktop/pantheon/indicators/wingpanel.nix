@@ -21,13 +21,19 @@ in
         wingpanelIndicators = builtins.filter
           (p: !builtins.elem (lib.getName p) dropped)
           pprev.wingpanelIndicators;
+
+        # TODO: remove if PR gets accepted.
+        gala = pprev.gala.overrideAttrs (old: { patches = (old.patches or [ ]) ++ [ ./frontmost/gala.patch ]; });
       });
     })
   ];
 
-  # Namarupa shows apps' tray icons (Steam, VPNs…). It draws what the
-  # indicator-application service collects, so that service has to run too.
-  services.desktopManager.pantheon.extraWingpanelIndicators = [ pkgs.wingpanel-indicator-namarupa ];
+  services.desktopManager.pantheon.extraWingpanelIndicators = [
+    pkgs.wingpanel-indicator-namarupa # Namarupa shows apps' tray icons (Steam, VPNs…).
+    (pkgs.pantheon.callPackage ./frontmost/package.nix { }) # Frontmost puts the focused app's name and menu at the left edge, like the macOS menu bar.
+  ];
+
+  # Namarupa draws what the indicator-application service collects, so that service has to run too.
   systemd.packages = [ pkgs.indicator-application-gtk3 ];
   systemd.user.services.indicator-application.wantedBy = [ "graphical-session.target" ];
 }
