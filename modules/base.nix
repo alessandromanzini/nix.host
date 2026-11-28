@@ -13,17 +13,15 @@
 
   config = {
     nix.settings.experimental-features = [ "nix-command" "flakes" ];
+
     nixpkgs.config.allowUnfree = true;
+    environment.systemPackages = [ pkgs.git ];
+    networking.networkmanager.enable = true;
 
     users.users.${config.host.user} = {
       isNormalUser = true;
       extraGroups = [ "wheel" "networkmanager" ];
     };
-
-    networking.networkmanager.enable = true;
-
-    environment.systemPackages = with pkgs; [ helix git ];
-    environment.variables.EDITOR = "hx";
 
     # Per-directory environments: entering ~/nix.host loads its devShell.
     programs.direnv.enable = true;
