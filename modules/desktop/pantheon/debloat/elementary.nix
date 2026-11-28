@@ -50,17 +50,4 @@
       "d %h/.local/share/applications 0755 - - -"
       "L+ %h/.local/share/applications/cups.desktop - - - - ${hideCups}"
     ];
-
-  # Remove the Applications menu (Pantheon's launcher) from Wingpanel.
-  # Vicinae replaces it. Pantheon builds its package set in its own scope,
-  # so the override has to happen there and not on the plain package.
-  nixpkgs.overlays = [
-    (final: prev: {
-      pantheon = prev.pantheon.overrideScope (pfinal: pprev: {
-        wingpanelIndicators = builtins.filter
-          (p: prev.lib.getName p != "wingpanel-applications-menu")
-          pprev.wingpanelIndicators;
-      });
-    })
-  ];
 }

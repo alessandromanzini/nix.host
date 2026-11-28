@@ -10,6 +10,7 @@ in
 {
   imports = lib.host.importFragments (config: config.host.desktop.pantheon.active) [
     ./debloat/elementary.nix
+    ./wingpanel.nix
   ];
 
   options.host.desktop.pantheon.active = lib.mkOption {
