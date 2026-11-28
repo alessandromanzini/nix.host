@@ -1,0 +1,96 @@
+Gala: tell D-Bus clients which app has focus, and let them quit an app.
+
+Adds to org.pantheon.gala.DesktopIntegration:
+- signal FocusedAppChanged (app_id, name), on Mutter's notify::focus-window.
+  Panels, their popovers and the dock are skipped, so opening a panel menu
+  doesn't change the answer. Both strings are empty when nothing has focus.
+- GetFocusedApp () -> (app_id, name), for clients that start later.
+- QuitApp (app_id): asks every window of the app to close.
+
+Written against Gala 8.5.1 for the frontmost Wingpanel indicator.
+
+diff --git a/src/DesktopIntegration.vala b/src/DesktopIntegration.vala
+index 147ffd0..79ff578 100644
+--- a/src/DesktopIntegration.vala
++++ b/src/DesktopIntegration.vala
+@@ -21,9 +21,13 @@ public class Gala.DesktopIntegration : GLib.Object {
+     public signal void windows_changed ();
+     public signal void active_workspace_changed ();
+     public signal void workspace_removed (int index);
++    /** The app owning the focused window changed. Both are empty when nothing has focus. */
++    public signal void focused_app_changed (string app_id, string name);
+ 
+     private unowned WindowManagerGala wm;
+     private GLib.HashTable<Meta.Window, int64?> time_appeared_on_workspace;
++    private string focused_app_id = "";
++    private string focused_app_name = "";
+ 
+     public DesktopIntegration (WindowManagerGala wm) {
+         this.wm = wm;
+@@ -38,6 +42,7 @@ public class Gala.DesktopIntegration : GLib.Object {
+         unowned var workspace_manager = display.get_workspace_manager ();
+ 
+         workspace_manager.active_workspace_changed.connect (() => active_workspace_changed ());
++        display.notify["focus-window"].connect (on_focus_window_changed);
+         workspace_manager.workspaces_reordered.connect (() => windows_changed ());
+         workspace_manager.workspace_added.connect (() => windows_changed ());
+         workspace_manager.workspace_removed.connect ((index) => {
+@@ -60,6 +65,58 @@ public class Gala.DesktopIntegration : GLib.Object {
+         });
+     }
+ 
++    private void on_focus_window_changed () {
++        unowned var window = wm.get_display ().focus_window;
++        var app_id = "";
++        var name = "";
++
++        if (window != null) {
++            // Panels, their popovers and the dock take focus too: keep the app
++            // that had it, like the macOS menu bar does.
++            unowned var shell_clients = ShellClientsManager.get_instance ();
++            if (!is_eligible_window (window) || (shell_clients != null && shell_clients.is_shell_window (window))) {
++                return;
++            }
++
++            var app = wm.window_tracker.get_app_for_window (window);
++            app_id = app.id;
++            name = app.name;
++        }
++
++        if (app_id == focused_app_id) {
++            return;
++        }
++
++        focused_app_id = app_id;
++        focused_app_name = name;
++        focused_app_changed (app_id, name);
++    }
++
++    public void get_focused_app (out string app_id, out string name) throws GLib.DBusError, GLib.IOError {
++        app_id = focused_app_id;
++        name = focused_app_name;
++    }
++
++    /** Closes every window of the app, the way its own Quit would ask them to. */
++    public void quit_app (string app_id) throws GLib.DBusError, GLib.IOError {
++        var time = wm.get_display ().get_current_time ();
++        foreach (unowned var app in AppSystem.get_default ().get_running_apps ()) {
++            if (app.id != app_id) {
++                continue;
++            }
++
++            foreach (unowned var window in app.get_windows ()) {
++                if (is_eligible_window (window)) {
++                    window.@delete (time);
++                }
++            }
++
++            return;
++        }
++
++        throw new IOError.NOT_FOUND ("App not found");
++    }
++
+     public RunningApplication[] get_running_applications () throws GLib.DBusError, GLib.IOError {
+         RunningApplication[] returned_apps = {};
+         var apps = Gala.AppSystem.get_default ().get_running_apps ();
